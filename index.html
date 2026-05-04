@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dental Hero: Bacteria Growth!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #e0f7fa; font-family: 'Fredoka', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        #game-container { width: 1050px; height: 750px; background: white; border-radius: 40px; border: 8px solid #b2ebf2; display: grid; grid-template-columns: 250px 1fr 250px; grid-template-rows: 80px 1fr 100px; padding: 20px; gap: 15px; position: relative; }
+        header { grid-column: 1 / span 3; text-align: center; background: #e0f2f1; border-radius: 20px; display: flex; align-items: center; justify-content: center; }
+        .panel { background: #f1f8e9; border-radius: 25px; padding: 15px; border: 3px solid #dcedc8; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .draggable { width: 80px; height: 80px; cursor: grab; object-fit: contain; z-index: 10; }
+        
+        #stage { position: relative; background: white; border-radius: 30px; display: flex; justify-content: center; align-items: center; border: 2px dashed #ccc; overflow: hidden; }
+        #teeth-img { width: 450px; transition: filter 0.5s; z-index: 1; }
+        
+        /* Bacteria Layer */
+        #bacteria-container { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 5; }
+        .bacteria { position: absolute; width: 70px; height: 70px; animation: wiggle 2.5s infinite ease-in-out; object-fit: contain; }
+        
+        @keyframes wiggle {
+            0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            50% { transform: translate(8px, -8px) rotate(10deg) scale(1.1); }
+        }
+
+        #alert-box { position: absolute; top: 20px; background: #ff5252; color: white; padding: 10px 20px; border-radius: 20px; display: none; z-index: 100; animation: blink 1s infinite; font-weight: bold; }
+        .timer-btn { width: 100%; padding: 12px; border: none; border-radius: 12px; background: white; cursor: pointer; font-weight: bold; box-shadow: 0 4px 0 #cfd8dc; }
+        footer { grid-column: 1 / span 3; background: #00796b; border-radius: 20px; color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <header><h1>🦠 Watch the Bacteria Grow! 🦠</h1></header>
+
+    <div class="panel">
+        <b>Waiting Time</b>
+        <img src="clock.png.png" style="width: 80px;" onerror="this.src='clock.png'">
+        <button class="timer-btn" onclick="checkTime(5)">5 Minutes</button>
+        <button class="timer-btn" onclick="checkTime(10)">10 Minutes</button>
+        <button class="timer-btn" onclick="checkTime(15)">15 Minutes</button>
+        <button class="timer-btn" style="color:red" onclick="checkTime(20)">20 Minutes</button>
+    </div>
+
+    <div id="stage" ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+        <div id="alert-box">🚨 BACTERIA ACID ATTACK! BRUSH NOW! 🚨</div>
+        <div id="bacteria-container"></div>
+        <img id="teeth-img" src="teeth.png.jpg">
+    </div>
+
+    <div class="panel">
+        <b>Sugary Foods</b>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <img src="candy.png.png" class="draggable" draggable="true" ondragstart="drag(event)" id="candy" onerror="this.src='candy.png'">
+            <img src="donut.png.png" class="draggable" draggable="true" ondragstart="drag(event)" id="donut" onerror="this.src='donut.png'">
+            <img src="cookie.png.png" class="draggable" draggable="true" ondragstart="drag(event)" id="cookie" onerror="this.src='cookie.png'">
+            <img src="cake.png.png" class="draggable" draggable="true" ondragstart="drag(event)" id="cake" onerror="this.src='cake.png'">
+        </div>
+        <hr style="width:100%">
+        <b>Brush</b>
+        <img src="toothbrush.png.png" id="brush-tool" class="draggable" draggable="true" ondragstart="drag(event)" style="width:120px;" onerror="this.src='toothbrush.png'">
+    </div>
+
+    <footer><span id="msg">Drag sugar to the mouth! 🍬</span></footer>
+</div>
+
+<script>
+    let dirt = 0;
+    const img = document.getElementById('teeth-img');
+    const msg = document.getElementById('msg');
+    const bContainer = document.getElementById('bacteria-container');
+    const alertBox = document.getElementById('alert-box');
+
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+
+    function handleDrop(ev) {
+        ev.preventDefault();
+        const id = ev.dataTransfer.getData("text");
+        if (id === "brush-tool") {
+            dirt = 0;
+            img.style.filter = "none";
+            alertBox.style.display = "none";
+            bContainer.innerHTML = ""; // Clear all bacteria
+            msg.innerText = "YAY! Clean teeth! You are a Dental Hero! ✨";
+            document.querySelector('footer').style.background = "#00796b";
+        } else {
+            dirt = Math.min(dirt + 15, 100);
+            img.style.filter = `sepia(${dirt}%) brightness(${100 - dirt/4}%)`;
+            addBacteria('bacteria.png');
+            msg.innerText = "Oh no! Bacteria love sugar! 😟";
+            document.querySelector('footer').style.background = "#d32f2f";
+        }
+    }
+
+    function addBacteria(file) {
+        const b = document.createElement('img');
+        // Handle potential double extensions automatically
+        b.src = file;
+        b.className = 'bacteria';
+        b.onerror = () => { b.src = file + ".png"; }; 
+        
+        // Randomly scatter them over the teeth area
+        b.style.left = (Math.random() * 250 + 100) + "px";
+        b.style.top = (Math.random() * 150 + 150) + "px";
+        bContainer.appendChild(b);
+    }
+
+    function checkTime(m) {
+        bContainer.innerHTML = ""; // Reset visuals to show exact growth stage
+        alertBox.style.display = "none";
+
+        if (m >= 5) {
+            addBacteria('bacteria.png');
+            addBacteria('bacteria.png'); 
+            msg.innerText = "5 Minutes: Bacteria starts to wake up!";
+        }
+        if (m >= 10) {
+            addBacteria('bacteria10.png');
+            addBacteria('bacteria10.png');
+            msg.innerText = "10 Minutes: They are inviting friends!";
+        }
+        if (m >= 15) {
+            addBacteria('bacteria15.png');
+            addBacteria('bacteria15.png');
+            msg.innerText = "15 Minutes: Look at them wiggle! So many!";
+        }
+        if (m >= 20) {
+            addBacteria('bacteria20.png');
+            addBacteria('bacteria21.png');
+            alertBox.style.display = "block";
+            dirt = 75;
+            img.style.filter = "sepia(80%) saturate(160%)";
+            msg.innerText = "20 MINUTES: ACID ATTACK! 🦠🏃‍♂️";
+        }
+    }
+</script>
+</body>
+</html>
